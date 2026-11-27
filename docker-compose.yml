@@ -1,0 +1,34 @@
+name: sqlserver-fts-${MSSQL_VERSION:-2022}
+
+services:
+  sqlserver:
+    build:
+      context: ./Ubuntu
+      dockerfile: Dockerfile
+      args:
+        MSSQL_VERSION: ${MSSQL_VERSION:-2022}
+    image: cvalerio77/mssql-server-fts-and-tools:${MSSQL_VERSION:-2022}
+    container_name: sqlserver-fts-${MSSQL_VERSION:-2022}
+    hostname: sqlserver
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Imposta MSSQL_SA_PASSWORD nel file .env}
+      MSSQL_PID: ${MSSQL_PID:-Developer}
+      MSSQL_COLLATION: ${MSSQL_COLLATION:-SQL_Latin1_General_CP1_CI_AS}
+      MSSQL_AGENT_ENABLED: ${MSSQL_AGENT_ENABLED:-false}
+      TZ: ${TZ:-Europe/Rome}
+    ports:
+      - "${MSSQL_PORT:-1433}:1433"
+    volumes:
+      - mssql-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  mssql-data:
+    name: mssql-data-${MSSQL_VERSION:-2022}

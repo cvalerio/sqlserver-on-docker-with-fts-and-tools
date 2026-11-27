@@ -1,5 +1,8 @@
 FROM ubuntu:22.04
 
+# SQL Server major version to install: 2022 or 2025
+ARG MSSQL_VERSION=2022
+
 ENV DEBIAN_FRONTEND=noninteractive
 
 # Install base dependencies and MS SQL sources
@@ -10,7 +13,7 @@ RUN apt-get update && \
         ca-certificates \
         gnupg2 && \
     curl -sSL https://packages.microsoft.com/keys/microsoft.asc | apt-key add - && \
-    curl -sSL https://packages.microsoft.com/config/ubuntu/22.04/mssql-server-2022.list > /etc/apt/sources.list.d/mssql-server.list && \
+    curl -sSL https://packages.microsoft.com/config/ubuntu/22.04/mssql-server-${MSSQL_VERSION}.list > /etc/apt/sources.list.d/mssql-server.list && \
     curl -sSL https://packages.microsoft.com/config/ubuntu/22.04/prod.list > /etc/apt/sources.list.d/msprod.list && \
     apt-get update && \
     apt-get install -y --no-install-recommends \
@@ -32,7 +35,7 @@ RUN apt-get update && \
 
 # Create non-root user and update permissions
 #
-RUN mkdir -p -m 770 /var/opt/mssql && chgrp -R 0 /var/opt/mssql
+RUN mkdir -p -m 770 /var/opt/mssql && chown -R mssql:root /var/opt/mssql
 
 # Grant sql the permissions to connect to ports <1024 as a non-root user
 #
@@ -47,7 +50,7 @@ RUN setcap 'cap_sys_ptrace+ep' /usr/bin/gdb
 # and other env variables that control dynamic linking
 #
 RUN mkdir -p /etc/ld.so.conf.d && touch /etc/ld.so.conf.d/mssql.conf
-RUN echo -e "# mssql libs\n/opt/mssql/lib" >> /etc/ld.so.conf.d/mssql.conf
+RUN printf '# mssql libs\n/opt/mssql/lib\n' >> /etc/ld.so.conf.d/mssql.conf
 RUN ldconfig
 
 USER mssql
